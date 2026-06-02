@@ -1,0 +1,24 @@
+{
+  "name": "claude-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "El Panel — orquestador multi-agente para agencia de automatizacion + branding",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @claude-mvp/panel",
+    "build": "npm run build -w @claude-mvp/panel",
+    "start": "npm run start -w @claude-mvp/panel",
+    "lint": "npm run lint -w @claude-mvp/panel",
+    "typecheck": "npm run typecheck -w @claude-mvp/panel",
+    "db:generate": "npm run db:generate -w @claude-mvp/db",
+    "db:migrate": "npm run db:migrate -w @claude-mvp/db",
+    "db:push": "npm run db:push -w @claude-mvp/db",
+    "db:studio": "npm run db:studio -w @claude-mvp/db"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}
