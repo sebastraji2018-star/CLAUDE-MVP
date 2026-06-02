@@ -4,6 +4,7 @@ import { SectionChat } from '@/components/sections/SectionChat'
 import { EmptyState } from '@/components/EmptyState'
 import { isSectionKey, SECTION_META, type RequestStatus } from '@claude-mvp/shared'
 import { getSection, listRequests } from '@/lib/queries'
+import { decideRequestAction } from '@/app/(dashboard)/projects/actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,6 +98,27 @@ export default async function SectionPage({
                   <p className="text-[11px] text-muted-foreground mt-1">
                     {r.agentKey} · {new Date(r.createdAt).toLocaleString('es-CL')}
                   </p>
+                  {status === 'needs_approval' && (
+                    <form action={decideRequestAction} className="flex gap-2 mt-2">
+                      <input type="hidden" name="requestId" value={r.id} />
+                      <input type="hidden" name="projectId" value={id} />
+                      <input type="hidden" name="section" value={section} />
+                      <button
+                        name="decision"
+                        value="approve"
+                        className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                      >
+                        Aprobar
+                      </button>
+                      <button
+                        name="decision"
+                        value="reject"
+                        className="rounded-md border px-3 py-1 text-xs font-medium hover:bg-accent"
+                      >
+                        Rechazar
+                      </button>
+                    </form>
+                  )}
                 </li>
               )
             })}

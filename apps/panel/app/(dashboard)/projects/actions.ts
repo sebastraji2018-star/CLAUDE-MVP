@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { createProjectSchema, createRequestSchema } from '@claude-mvp/shared'
-import { createProject, createRequest } from '@/lib/queries'
+import { createProjectSchema, createRequestSchema, isSectionKey } from '@claude-mvp/shared'
+import { createProject, createRequest, decideRequest } from '@/lib/queries'
 import { getUserId } from '@/lib/auth'
 
 export type ActionState = { error?: string }
@@ -51,4 +51,17 @@ export async function createRequestAction(
 
   revalidatePath(`/projects/${parsed.data.projectId}/${parsed.data.section}`)
   return {}
+}
+
+/** Aprobación/rechazo humano de una request (Nito/Francisco). */
+export async function decideRequestAction(formData: FormData): Promise<void> {
+  const requestId = String(formData.get('requestId') ?? '')
+  const projectId = String(formData.get('projectId') ?? '')
+  const section = String(formData.get('section') ?? '')
+  const approved = formData.get('decision') === 'approve'
+  if (!requestId || !projectId || !isSectionKey(section)) return
+
+  const userId = await getUserId()
+  await decideRequest({ requestId, projectId, section, approved, userId })
+  revalidatePath(`/projects/${projectId}/${section}`)
 }
