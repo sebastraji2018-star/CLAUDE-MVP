@@ -19,15 +19,16 @@ Estas capacidades ya están activas como skills globales del entorno de Claude C
 
 Recomendados para instalar manualmente. Comandos verificados; revisa la descripción de cada repo antes de instalar (código de terceros).
 
-| Repo / skill | Agente | Aporta | Comando | Verificado |
-|--------------|--------|--------|---------|-----------|
-| anthropics/skills (document-skills) | diagnostico, analytics | Reportes PDF/PPTX/DOCX/XLSX para cliente | `/plugin marketplace add anthropics/skills` → `/plugin install document-skills` | ✅ existe, activo (145k★) |
-| freshtechbro/claudedesignskills (core-3d-animation) | web3d | Bundle 3D/animación (22 skills, nov-2025) | `/plugin marketplace add freshtechbro/claudedesignskills` → `/plugin install core-3d-animation` | ✅ existe, activo |
-| vercel-labs/agent-skills (web-design-guidelines) | frontend | Auditoría de 100+ reglas a11y/perf/UX | `npx skills add vercel-labs/agent-skills --skill web-design-guidelines` | ✅ existe, oficial Vercel |
-| coreyhaines31/marketingskills | marketing, content, ads, analytics | ~31 skills marketing (v2.3.0, may-2026) | `npx skills add coreyhaines31/marketingskills` | ✅ existe, activo (mayormente cubierto por `market-*`) |
-| boraoztunc/skills (HyperFrames) | content | Creatividades en video (HTML→video) | `npx skills add boraoztunc/skills` | ✅ existe |
+| Repo / skill | Agente | Aporta | Comando | Estado |
+|--------------|--------|--------|---------|--------|
+| anthropics/skills (document-skills) | diagnostico, analytics | Reportes PDF/PPTX/DOCX/XLSX para cliente | `/plugin marketplace add anthropics/skills` | ✅ **ya disponible global** (pdf/docx/pptx/xlsx) — no se reinstala |
+| vercel-labs/agent-skills (web-design-guidelines) | frontend | Auditoría de 100+ reglas a11y/perf/UX | (instalada por git clone) | ✅ **instalada** en `.claude/skills/web-design-guidelines` |
+| boraoztunc/skills (hyperframes) | content | Creatividades en video (HTML→video) + cli + media | (instalada por git clone) | ✅ **instalada** en `.claude/skills/hyperframes{,-cli,-media}` |
+| freshtechbro/claudedesignskills (core-3d-animation) | web3d | Bundle 3D/animación (22 skills) | `/plugin marketplace add freshtechbro/claudedesignskills` → `/plugin install core-3d-animation` | ⏳ existe/activo — **no instalada** (3D ya cubierto por skills globales) |
+| coreyhaines31/marketingskills | marketing, content, ads, analytics | ~31 skills marketing (v2.3.0) | `npx skills add coreyhaines31/marketingskills` | ⏳ existe/activo — **no instalada** (cubierto por `market-*` global) |
 
 ## Notas
 
-- La capa B se **recomienda y deja documentada**; la instalación es una acción del usuario (o de Claude Code con confirmación), porque `/plugin` es interactivo y `npx skills add` ejecuta código de terceros.
-- La mayoría de necesidades de marketing/diseño/3D **ya están cubiertas por la capa A**; la capa B agrega `document-skills` (reportes ofimáticos), `web-design-guidelines` (auditoría) y `HyperFrames` (video) que sí aportan sobre lo existente.
+- Se instalaron **solo las que aportan sobre lo ya disponible**: `web-design-guidelines` y `hyperframes` (+cli/media), traídas por `git clone` transparente (no se ejecutó CLI de terceros).
+- `document-skills` NO se instaló porque las skills ofimáticas (pdf/docx/pptx/xlsx) ya están disponibles globalmente.
+- Los bundles 3D y marketing de comunidad quedan documentados pero **no instalados**: sus capacidades ya están cubiertas por las skills globales de la capa A.
