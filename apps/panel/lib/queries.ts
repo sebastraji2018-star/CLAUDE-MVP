@@ -1,9 +1,18 @@
-import { db, projects, projectSections, requests, agentRuns, changeHistory } from '@claude-mvp/db'
+import {
+  db,
+  projects,
+  projectSections,
+  requests,
+  agentRuns,
+  approvals,
+  changeHistory,
+} from '@claude-mvp/db'
 import { and, desc, eq } from 'drizzle-orm'
 import {
   SECTION_KEYS,
   SECTION_META,
   type SectionKey,
+  type RequestStatus,
   type CreateProjectInput,
   type CreateRequestInput,
 } from '@claude-mvp/shared'
@@ -129,5 +138,118 @@ export function createRequest(input: CreateRequestInput, userId: string | null) 
     })
 
     return request!
+  })
+}
+
+// ─────────────────────────────────────────────────────────────
+// Orquestador (flujo híbrido): leer pendientes y transicionar estado.
+// ─────────────────────────────────────────────────────────────
+
+/** Requests pendientes (cualquier proyecto) para que el orquestador las tome. */
+export function getPendingRequests(limit = 20) {
+  return safe(() =>
+    db
+      .select()
+      .from(requests)
+      .where(eq(requests.status, 'pending'))
+      .orderBy(requests.createdAt)
+      .limit(limit)
+  )
+}
+
+/** Marca una request en curso y abre/actualiza su agent_run. */
+export function startRequest(requestId: string) {
+  return safe(async () => {
+    await db
+      .update(requests)
+      .set({ status: 'in_progress', updatedAt: new Date() })
+      .where(eq(requests.id, requestId))
+    await db
+      .update(agentRuns)
+      .set({ status: 'running', startedAt: new Date() })
+      .where(eq(agentRuns.requestId, requestId))
+  })
+}
+
+/**
+ * El agente terminó: guarda el entregable en la sección y deja la request
+ * en `needs_approval`. NO ejecuta acciones sensibles (eso queda fuera).
+ */
+export function completeRequest(args: {
+  requestId: string
+  projectId: string
+  section: SectionKey
+  content: unknown
+  agentKey: string
+}) {
+  return safe(async () => {
+    await db
+      .update(projectSections)
+      .set({ status: 'needs_approval', content: args.content as object, updatedAt: new Date() })
+      .where(
+        and(
+          eq(projectSections.projectId, args.projectId),
+          eq(projectSections.sectionKey, args.section)
+        )
+      )
+    await db
+      .update(requests)
+      .set({ status: 'needs_approval', result: args.content as object, updatedAt: new Date() })
+      .where(eq(requests.id, args.requestId))
+    await db
+      .update(agentRuns)
+      .set({ status: 'done', progress: 100, finishedAt: new Date() })
+      .where(eq(agentRuns.requestId, args.requestId))
+    await db.insert(changeHistory).values({
+      projectId: args.projectId,
+      sectionKey: args.section,
+      requestId: args.requestId,
+      actor: `agent:${args.agentKey}`,
+      summary: `Entregable listo en ${args.section} (por aprobar)`,
+    })
+  })
+}
+
+/** Aprobación/rechazo humano de una request. */
+export function decideRequest(args: {
+  requestId: string
+  projectId: string
+  section: SectionKey
+  approved: boolean
+  userId: string | null
+  reason?: string
+}) {
+  return safe(async () => {
+    const status: RequestStatus = args.approved ? 'done' : 'rejected'
+    await db.insert(approvals).values({
+      requestId: args.requestId,
+      projectId: args.projectId,
+      status: args.approved ? 'approved' : 'rejected',
+      decidedBy: args.userId,
+      decisionReason: args.reason ?? null,
+      decidedAt: new Date(),
+    })
+    await db
+      .update(requests)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(requests.id, args.requestId))
+    if (args.approved) {
+      await db
+        .update(projectSections)
+        .set({ status: 'approved', updatedAt: new Date() })
+        .where(
+          and(
+            eq(projectSections.projectId, args.projectId),
+            eq(projectSections.sectionKey, args.section)
+          )
+        )
+    }
+    await db.insert(changeHistory).values({
+      projectId: args.projectId,
+      sectionKey: args.section,
+      requestId: args.requestId,
+      actor: args.userId ? `user:${args.userId}` : 'user:unknown',
+      summary: args.approved ? `Aprobado: ${args.section}` : `Rechazado: ${args.section}`,
+    })
   })
 }
